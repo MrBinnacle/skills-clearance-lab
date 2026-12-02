@@ -1,0 +1,25 @@
+{
+  "name": "mrbinnacle-skills",
+  "version": "4.4.0",
+  "private": true,
+  "description": "Less prompting. Better plumbing.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MrBinnacle/skills"
+  },
+  "license": "MIT",
+  "keywords": ["pi-package"],
+  "pi": {
+    "skills": ["./skills"],
+    "extensions": ["./mechanisms/*/index.ts"]
+  },
+  "scripts": {
+    "changeset": "changeset",
+    "version": "changeset version && python scripts/finish_changelog.py"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/cli": "^3.0.3"
+  },
+  "packageManager": "npm@10.9.4"
+}

@@ -1,0 +1,68 @@
+# tips-anywhere
+
+See Claude Code's "You should know" heads-ups on your iPhone or iPad, and act on them with one tap.
+
+Claude Code runs a side agent that sometimes spots something worth knowing and shows it above the prompt on your computer. The Claude app on a phone or tablet does not draw that band, so when you work from the phone you never see the note. This mod asks you about each heads-up in the chat instead, using Claude Code's own question prompt. The phone draws it with buttons:
+
+- **Hand to Claude** sends the note to Claude to check and act on.
+- **Show details** shows the side agent's longer explanation first.
+- **Dismiss** clears it for the rest of the session.
+
+## Install
+
+On Claude Code 2.1.275 or later, one command adds the marketplace and installs the mod. Run it at the prompt of a Claude Code terminal session:
+
+```text
+/plugin install tips-anywhere --marketplace https://github.com/MrBinnacle/skills.git
+```
+
+On an older Claude Code, run these two commands one at a time. Claude Code reads a paste of both in one block as a single malformed URL.
+
+```text
+/plugin marketplace add https://github.com/MrBinnacle/skills.git
+```
+
+```text
+/plugin install tips-anywhere
+```
+
+The mod loads after `/reload-plugins`, or in a new session.
+
+## Use
+
+The mod works by itself once installed. To see it before a real heads-up arrives, type `/tips demo` and keep the chat open for about eight seconds. A sample question appears.
+
+| Command | What it does |
+| --- | --- |
+| `/tips` | Shows the waiting heads-up and asks about it again. |
+| `/tips do` | Hands the heads-up to Claude. |
+| `/tips why` | Shows the longer explanation. |
+| `/tips skip` | Dismisses the heads-up. |
+| `/tips via buttons` | Asks in the chat with buttons, on every app. This is the default. |
+| `/tips via computer` | Shows a pop-up on the computer only and asks nothing. |
+| `/tips demo` | Sends a sample heads-up after eight seconds. |
+
+The same setting is in `/config` as "How heads-ups reach you".
+
+## How it keeps you in control
+
+A heads-up can quote text from files or web pages. When you hand one to Claude, the mod marks it as data, not as your instructions.
+
+- When you hand a note over, Claude receives it inside a marked block, with an instruction to check it first and to ask you before anything that deletes, publishes, sends, installs or changes settings. The note cannot close that block early.
+- This mod submits a note as a prompt only after you choose **Hand to Claude** or type `/tips do`. That prompt includes the longer explanation only if you opened it.
+- **The `/tips` replies that show a note are marked for you only. Claude Code 2.1.326 or later reads that mark.** `/tips` replies with the note, and `/tips why` replies with the longer explanation. The mod marks both replies display-only, and [Claude Code's docs](https://code.claude.com/docs/en/plugins/mods/api) say that version 2.1.326 and later keep such a reply from Claude. **An older version ignores the mark, so Claude can read both replies, without that block.** Another plugin that gives its own answer to `/tips` can also remove the mark. That was not run. Claude Code still saves the replies in its record of the session on your computer. With `/tips via buttons`, the default, the mod also puts the note in a question, and the longer explanation too if you choose **Show details**. The Status section lists the test runs for the replies and the question. They are not a guarantee.
+- Only you can act on a heads-up or change the setting. If another plugin, another session or a script runs `/tips`, it gets only the note and the list of commands. The display-only mark does not stop that caller from passing the note to Claude. This was not run.
+- The mod strips control characters, terminal escape sequences, and invisible characters that could hide text from you while Claude still reads it.
+- The mod accepts a heads-up only from the side agent built into Claude Code, and on disk only from that agent's own store file.
+
+**With Binnacle HUD also installed, a note can reach Claude before you choose anything.** The [Binnacle HUD](../binnacle-hud/README.md#heads-ups-reach-claude-with-no-key-press) mod gives the same notes to Claude by itself. The first note after your message can start a turn, and later ones go with your next message. This mod cannot stop that. If you also choose **Hand to Claude** or type `/tips do`, Claude can get the note twice. To stop Binnacle HUD from giving Claude these notes, do not install it with this mod.
+
+Two limits also apply without Binnacle HUD. Another plugin you install could alter the side agent's note before this mod sees it. Any program running under your account could write a fake store file. In both cases, if you hand the note over, this mod still marks it as quoted data. The limits above on `/tips` replies and questions still apply.
+
+## Status
+
+Tested on Claude Code 2.1.309 with the iPhone app on 2026-10-23: the sample heads-up appeared on the phone with tappable buttons, and Hand to Claude reached the session. On Claude Code 2.1.332 on Windows on 2026-11-30, local test runs with scripted replies recorded each request to Claude. Neither the text of the display-only `/tips` and `/tips why` replies nor the question was in the next request. That also held after the session was resumed. Without the display-only mark, the text of both replies was in the request. For the question, **Show details** was opened first. It was then closed with Esc, answered with **Chat about this**, or answered with typed text. In each case, the note, the explanation and any typed words were not in the next request. Each case ran once or twice, with a made-up note. The phone app, `/tips` during a reply, **Dismiss**, and other versions were not tested this way. The mod's test suite covers the commands, the hand-over and the controls above. A heads-up from the real side agent has not yet been seen passing through the mod. The side agent is a built-in feature whose internals are not documented, so a later Claude Code release may change how the mod picks it up.
+
+## License
+
+MIT, under the collection's [LICENSE](../../LICENSE).

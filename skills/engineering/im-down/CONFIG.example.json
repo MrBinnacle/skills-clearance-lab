@@ -1,0 +1,24 @@
+{
+  "packet_dir": ".claude/session-packets",
+  "state_file": ".claude/session-state.json",
+  "receiver_checks": [
+    {
+      "name": "clean-tree",
+      "command": "git diff --quiet && git diff --cached --quiet"
+    },
+    {
+      "name": "locked-inputs",
+      "command": "test -f inputs/locked.txt",
+      "cache_inputs": ["inputs/locked.txt"]
+    }
+  ],
+  "trusted_probe_commands": [],
+  "close_commit": {
+    "contains": "RITUAL:"
+  },
+  "wake_conditions": [
+    "A load-bearing claim fails its probe.",
+    "The next action exceeds the packet scope.",
+    "The action affects authentication, secrets, money, or public publication."
+  ]
+}

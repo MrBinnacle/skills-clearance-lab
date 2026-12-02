@@ -1,0 +1,863 @@
+/* skills landing page.
+ *
+ * Every colour below is a value declared under assets/tokens.json > color,
+ * the owner's green palette (#366, #423). Light mode is the default and uses
+ * color.structural_light; dark mode uses color.structural, switched by
+ * prefers-color-scheme with no toggle and no script. Each scheme is composed
+ * on its own, not inverted from the other.
+ *
+ * One accent appears in exactly two state roles: the :focus-visible outline
+ * and the :hover underline colour. It never carries text, an icon, a fill or
+ * a state. accent.on_light #5F614A (5.75:1 on bg, 5.19:1 on surface) and
+ * accent.on_dark #959A76 (5.58:1 on bg, 4.68:1 on surface). Both clear the
+ * 3:1 non-text floor. Measured 2026-10-16.
+ *
+ * Text pairs, the only four used (measured 2026-10-16):
+ *   light ink   on bg  14.78    dark ink   on bg  12.96
+ *   light muted on bg   5.75    dark muted on bg   7.18
+ *
+ * Type: IBM Plex Sans and Mono, self-hosted from site/fonts/ (IBM's unmodified
+ * Latin1 files; see site/fonts/README.md). No request leaves this origin.
+ *
+ * Radius scale (tokens.json > shape), one documented use per value:
+ *   radius.none  0    -> layout, rules, list items, links, the demo image
+ *   radius.small 2px  -> inline <code>
+ *   radius.panel 4px  -> a command block (<kbd>)
+ *
+ * Regions separate with 1px rules (color.structural*.line), never shadows.
+ * No gradient, glow, blur, glass, parallax or decorative motion. Motion is
+ * hover and focus only, colour and underline thickness, 120ms, behind
+ * prefers-reduced-motion: no-preference.
+ */
+
+/* unicode-range: the Latin1 block of IBM's matching CSS in each package. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2");
+  unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2");
+  unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/IBMPlexSans-Bold-Latin1.woff2") format("woff2");
+  unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/IBMPlexMono-Regular-Latin1.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
+}
+
+:root {
+  --bg: #F2F4EF;        /* structural_light.bg */
+  --surface: #E6E9E2;   /* structural_light.surface */
+  --ink: #1E2020;       /* structural_light.ink */
+  --muted: #5F614A;     /* structural_light.muted */
+  --line: #B4B8A6;      /* structural_light.line */
+  --accent: #5F614A;    /* accent.on_light: focus ring and hover underline only */
+
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --radius-none: 0;
+  --radius-small: 2px;
+  --radius-panel: 4px;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
+  --s6: 48px;
+  --s7: 96px;
+
+  --measure: 58ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1E2020;      /* structural.bg */
+    --surface: #2B2E2C; /* structural.surface */
+    --ink: #E3E6DD;     /* structural.ink */
+    --muted: #A9AE9B;   /* structural.muted */
+    --line: #484C3F;    /* structural.line */
+    --accent: #959A76;  /* accent.on_dark: focus ring and hover underline only */
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.wrap {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-inline: var(--s4);
+}
+
+/* Skip link: visually hidden until focused */
+
+.skip {
+  position: absolute;
+  left: var(--s4);
+  top: var(--s2);
+  padding: var(--s2) var(--s3);
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  transform: translateY(-200%);
+  /* The base a rule's negative margin would pull the box and its focus ring above the viewport. */
+  margin-block: 0;
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+/* The icon sprite holds symbols only; it takes no space */
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Type roles (tokens.json > type.roles) */
+
+h1 {
+  font-weight: 700;
+  font-size: clamp(2.125rem, 1.25rem + 3.5vw, 3.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--s4);
+  text-wrap: balance;
+}
+
+h2 {
+  font-weight: 600;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  margin: 0 0 var(--s3);
+}
+
+p {
+  margin: 0 0 var(--s3);
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  text-decoration-color: currentColor;
+  border-radius: var(--radius-none);
+  /* Vertical padding on an inline box extends the touch target without
+     moving the line box: 12px above and below a 27px line is a 51px target. */
+  padding-block: 12px;
+  margin-block: -12px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+code,
+kbd {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+code {
+  font-size: 0.9375em;
+  background: var(--surface);
+  border-radius: var(--radius-small);
+  padding: 0 var(--s1);
+  white-space: nowrap;
+}
+
+/* Below 768px a code name breaks only when it cannot fit: as an inline-block it keeps
+   its full width while the column has room, moves to the next line whole, and wraps inside
+   only once capped at the column. At 200% text-only zoom `mrbinnacle-orchestration` is
+   wider than a 390px screen (#702, WCAG 1.4.4). The h1 line is for the same zoom at 320. */
+@media (max-width: 767.98px) {
+  code {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Icons: currentColor of the enclosing text, centred on the x-height with a
+   1px optical nudge, one family, one weight (Phosphor regular) */
+
+.icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  vertical-align: -0.25em;
+  margin-right: var(--s2);
+  position: relative;
+  top: -1px;
+  fill: currentColor;
+  flex: none;
+}
+
+.icon-small {
+  width: 16px;
+  height: 16px;
+  vertical-align: -0.2em;
+}
+
+/* Header: the lockup, one repository link at the row's end, one hairline below.
+   Below about 482px the link cannot fit beside the lockup and wraps to its own row. */
+
+.site-head {
+  border-bottom: 1px solid var(--line);
+}
+
+.site-head-row {
+  min-height: 56px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--s4);
+}
+
+.head-link {
+  margin-inline-start: auto;
+}
+
+.head-link + .head-link {
+  margin-inline-start: 0;
+}
+
+.lockup {
+  display: block;
+  color: var(--ink);
+}
+
+/* rem, so the lockup grows with text-only zoom. The margin is (56 - 28) / 2: it keeps
+   the clear space when the link wraps, whatever the viewport or scrollbar width. */
+.lockup-horizontal {
+  height: 1.75rem;
+  width: auto;
+  margin-block: 14px;
+}
+
+.lockup-stacked {
+  display: none;
+  height: 3.8125rem;
+  width: auto;
+}
+
+@media (max-width: 359.98px) {
+  .site-head-row {
+    padding-block: var(--s3);
+  }
+  .lockup-horizontal {
+    display: none;
+  }
+  .lockup-stacked {
+    display: block;
+  }
+}
+
+/* Hero: the line, the three failures, then what was built in response */
+
+.hero {
+  padding-block: var(--s6);
+}
+
+.incidents {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  margin-bottom: var(--s4);
+}
+
+/* One block per failure, so a line that wraps on a phone still reads as its own failure. */
+.incidents span {
+  display: block;
+}
+
+.incidents span + span {
+  margin-top: var(--s1);
+}
+
+.parts {
+  list-style: none;
+  margin: var(--s5) 0 0;
+  padding: 0;
+  max-width: var(--measure);
+}
+
+.parts li {
+  padding-block: var(--s3);
+}
+
+.parts li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Side by side, so the Binnacle HUD feature starts inside a desktop window. */
+@media (min-width: 768px) {
+  .hero {
+    padding-block: var(--s5);
+  }
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+    max-width: none;
+    margin-top: var(--s4);
+  }
+  .parts li,
+  .parts li + li {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.runs {
+  display: block;
+  margin-top: var(--s1);
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.runs a {
+  color: var(--muted);
+}
+
+/* Binnacle HUD feature on the landing page. The picture is exported from hud.html's
+   lanes by scripts/render_hud_lanes.py, so the two pages show one drawing. */
+
+.feature {
+  border-top: 1px solid var(--line);
+  padding-block: var(--s6);
+}
+
+.feature h2 {
+  font-weight: 700;
+  font-size: clamp(1.875rem, 1.25rem + 2.5vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  max-width: none;
+  margin-block: var(--s4);
+}
+
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0;
+  margin-block: 0;
+}
+
+.actions .cta {
+  border: 1px solid var(--ink);
+  padding-inline: var(--s3);
+  font-weight: 600;
+}
+
+.feature img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 767.98px) {
+  .feature img {
+    max-width: 400px;
+  }
+}
+
+/* Regions: one hairline above each, more space above a heading than below */
+
+.install,
+.demo,
+.kept,
+.contribute {
+  border-top: 1px solid var(--line);
+  padding-block: var(--s6);
+}
+
+.route + .route {
+  margin-top: var(--s6);
+}
+
+.route h2 {
+  display: flex;
+  align-items: center;
+}
+
+.route h2 .icon {
+  top: 0;
+}
+
+/* Commands: one panel per command, stacked tight so the pair reads as one step */
+
+.commands {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+}
+
+.commands kbd {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  padding: var(--s2) var(--s3);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  /* One click selects the whole command for copying. */
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+/* The demo picture: the rendered run at the column's width, its limits below it */
+
+.demo figure {
+  margin: var(--s4) 0 0;
+}
+
+/* Below 768px the <picture> swaps in the one-column variant. The link below the picture
+   shows at every width and is the one focus stop. */
+.demo .shot {
+  display: block;
+  padding-block: 0;
+  margin-block: 0;
+}
+
+.shot-link {
+  margin-bottom: var(--s2);
+}
+
+.demo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-none);
+}
+
+.demo figcaption {
+  margin-top: var(--s2);
+  max-width: var(--measure);
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.demo figcaption a {
+  color: var(--muted);
+}
+
+/* Lists */
+
+/* margin-block, not margin: the footer list carries .wrap, whose auto inline
+   margins centre it on the content column (#365). */
+.isnt,
+.foot ul {
+  list-style: none;
+  margin-block: 0;
+  padding: 0;
+}
+
+.isnt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+  margin-block: 0 var(--s3);
+}
+
+.isnt a,
+.foot li a,
+.head-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0;
+  margin-block: 0;
+}
+
+.isnt .icon {
+  top: 0;
+}
+
+/* Footer */
+
+.foot {
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  padding: var(--s5) var(--s4) var(--s7);
+}
+
+.foot a {
+  color: var(--muted);
+}
+
+/* Binnacle HUD page (hud.html). Same tokens, rules and type as the landing page.
+   Figures are inline SVG so they take the page's Plex and its two schemes: every
+   stroke and fill below is a custom property, so light and dark are each composed
+   from their own token set, not inverted. Meaning never rides on colour alone:
+   solid = always, dashed = conditional, double box = a confirmation you answer. */
+
+.home {
+  padding-block: 0;
+  margin-block: 0;
+  text-decoration: none;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  margin-bottom: var(--s3);
+}
+
+.lede {
+  font-size: 1.375rem;
+  line-height: 1.4;
+  margin-bottom: var(--s4);
+}
+
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-top: var(--s5);
+}
+
+.lane {
+  margin: 0;
+  padding: var(--s3);
+}
+
+.lane + .lane {
+  border-left: 1px solid var(--line);
+}
+
+.lane figcaption {
+  min-height: 6.6em;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.lane-name {
+  display: block;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+
+@media (max-width: 767.98px) {
+  .lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lane + .lane {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .lane figcaption {
+    min-height: 0;
+  }
+  .lane .fig {
+    max-width: 340px;
+  }
+}
+
+.fig {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fig text {
+  font-family: var(--font-body);
+  fill: var(--ink);
+  font-size: 15px;
+}
+
+.fig .label {
+  text-anchor: middle;
+}
+
+.fig .sub,
+.fig .note {
+  fill: var(--muted);
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+.fig .event,
+.fig .zone {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.fig .zone {
+  fill: var(--muted);
+}
+
+.fig .end {
+  text-anchor: end;
+}
+
+.fig .box {
+  fill: var(--surface);
+  stroke: var(--muted);
+}
+
+.fig .gate {
+  fill: none;
+  stroke: var(--ink);
+}
+
+.fig .flow {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.fig .cond {
+  stroke-dasharray: 6 4;
+}
+
+.fig .stop {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.fig .rule {
+  stroke: var(--ink);
+}
+
+.fig .head {
+  fill: var(--ink);
+}
+
+.key {
+  font-size: 0.9375rem;
+  color: var(--muted);
+  margin-top: var(--s3);
+}
+
+.paths,
+.checked,
+.inspect {
+  border-top: 1px solid var(--line);
+  padding-block: var(--s6);
+}
+
+.path + .path {
+  margin-top: var(--s5);
+}
+
+.path h3,
+.plate h3 {
+  font-size: 1.125rem;
+  margin: 0 0 var(--s2);
+}
+
+.rule-line {
+  font-weight: 600;
+}
+
+.path dl {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--s2) var(--s4);
+  margin: 0;
+  max-width: calc(var(--measure) + 13rem);
+}
+
+.path dt {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  color: var(--muted);
+  padding-top: 0.15em;
+}
+
+.path dd {
+  margin: 0;
+}
+
+@media (max-width: 767.98px) {
+  .path dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .path dd {
+    margin-bottom: var(--s3);
+  }
+}
+
+.checked ul {
+  padding-left: var(--s4);
+  max-width: var(--measure);
+}
+
+.checked li + li {
+  margin-top: var(--s2);
+}
+
+.plate {
+  margin: var(--s5) 0 0;
+}
+
+.plate + .plate {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s5);
+}
+
+.plate-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  padding: var(--s2);
+  margin-bottom: var(--s3);
+}
+
+.plate .wide {
+  min-width: 720px;
+}
+
+.plate table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  margin-bottom: var(--s3);
+}
+
+.plate th,
+.plate td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.plate th {
+  font-weight: 600;
+}
+
+.plate code {
+  white-space: normal;
+}
+
+@media (max-width: 767.98px) {
+  .plate thead {
+    display: none;
+  }
+  .plate tr {
+    display: block;
+    padding-block: var(--s2);
+    border-bottom: 1px solid var(--line);
+  }
+  .plate td {
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+  .plate td:nth-child(3)::before {
+    content: "\2192\00a0";
+  }
+}
+
+.src {
+  font-size: 0.9375rem;
+}
+
+/* Motion: hover and focus only, colour and thickness, gated */
+
+@media (prefers-reduced-motion: no-preference) {
+  a {
+    transition: text-decoration-color 120ms linear, text-decoration-thickness 120ms linear;
+  }
+}
+
+/* Paper: print each outside link's address, and drop the dark picture and the skip link. */
+@media print {
+  .skip,
+  .demo .shot {
+    display: none;
+  }
+  main a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    overflow-wrap: anywhere;
+  }
+}

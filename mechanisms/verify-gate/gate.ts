@@ -1,0 +1,186 @@
+import { realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fusionReceipt } from "./fusion";
+
+/** The tool that runs a declared check; registered by index.ts when the project declares checks. */
+export const RUN_CHECK_TOOL = "run_check";
+
+export type RunOutcome = "completed" | "aborted" | "error";
+
+/** Pi's ids for one tool call; `parentToolCallId` is set when another tool issued it. */
+export interface CallIds {
+  toolCallId?: string;
+  parentToolCallId?: string;
+}
+
+export interface Gate {
+  /** A user prompt started a run. Continuations the gate requested are part of the same run. */
+  runStarted(): void;
+  /** Pi began executing a call (`tool_execution_start`). Only declared checks use it. */
+  toolStarted(toolName: string, args: unknown, ids: CallIds): void;
+  toolFinished(toolName: string, input: Record<string, unknown>, isError: boolean, details?: unknown, ids?: CallIds): void;
+  /** The continuation prompt to send, or undefined to let the run settle. */
+  beforeSettle(outcome: RunOutcome): string | undefined;
+}
+
+function textuallyUnder(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+function realSpelling(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    const parent = dirname(path);
+    return parent === path ? path : join(realSpelling(parent), basename(path));
+  }
+}
+
+/**
+ * True when `path` (absolute or relative to `root`) lies under `root`, compared both as
+ * written and by real spelling. Windows spells one directory as a long name or an 8.3 short
+ * name, so a cwd and a tool's path can disagree as text.
+ */
+export function underRoot(root: string, path: string): boolean {
+  const base = resolve(root);
+  const target = resolve(root, path);
+  return textuallyUnder(base, target) || textuallyUnder(realSpelling(base), realSpelling(target));
+}
+
+// `&` inside a redirection such as `2>&1` or `&>` is not an operator.
+const OPERATOR = /(&&|\|\||\|&?|(?<![<>])&(?!>)|;|\n)/;
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
+const ASSIGNMENTS = /^(?:\w+=\S*\s+)*/;
+
+/** Bash runs without pipefail, so a pipe, `;`, `||` or `&` after the check hides a failure. */
+function ranCheck(command: string, patterns: readonly RegExp[]): boolean {
+  const parts = command.trim().replace(QUOTED, "''").split(OPERATOR);
+  const segments = parts.filter((_, i) => i % 2 === 0).map((s) => s.trim().replace(ASSIGNMENTS, ""));
+  const operators = parts.filter((_, i) => i % 2 === 1);
+  return segments.some((segment, k) =>
+    patterns.some((p) => p.test(segment)) &&
+    !operators.slice(0, k).includes("||") &&
+    operators.slice(k).every((op) => op === "&&"));
+}
+
+/**
+ * Tracks files the `edit` and `write` tools changed since the last check command in the
+ * current run. Only those two tools are observed: a file changed by a shell command is not
+ * seen. A file outside `projectRoot` is not tracked either: a project's check cannot cover a
+ * file the project does not contain. Measured 2026-10-10 over the first day's sessions, 7 of
+ * 8 nudges named files under the operator's handoff directory, outside every repository.
+ */
+const SHELLS = new Set(["bash", "powershell"]);
+const commandOf = (args: unknown) => (args as { command?: unknown } | undefined)?.command;
+
+/**
+ * `checks` (name to exact command) switches the gate from inferring checks out of command
+ * text to observing them. A declared check counts only when Pi itself started a shell
+ * call whose command is exactly a declared one and that call finished without error. The
+ * credit covers the mutations recorded before the call started, so an edit that lands while
+ * the check runs stays pending. No command text is parsed in this mode.
+ */
+export function createGate(
+  checkCommands: readonly string[],
+  projectRoot?: string,
+  checks?: Readonly<Record<string, string>>,
+): Gate {
+  const patterns = checkCommands.map((p) => new RegExp(p));
+  const declared = checks ? new Set(Object.values(checks)) : undefined;
+  /** Path to the sequence number of its latest recorded mutation. */
+  const unchecked = new Map<string, number>();
+  /** A declared check run: its exact command and the mutation sequence number when Pi started it. */
+  type Run = { command: string; at: number; parentGen: number };
+  /** Declared check calls in flight, by call id. */
+  const started = new Map<string, Run>();
+  /** Calls that issued a declared check which passed: issuing call's id to that check run. */
+  const passedUnder = new Map<string, Run>();
+  /** Calls that finished in this run: a nested pass arriving after its parent is not lent to the parent's id. */
+  const finished = new Set<string>();
+  /** How many calls have started under each id: a nested pass is lent only to the parent instance it started under. */
+  const generation = new Map<string, number>();
+  let seq = 0;
+  let nudged = false;
+
+  const isDeclared = (toolName: string, args: unknown) =>
+    SHELLS.has(toolName) && declared!.has(commandOf(args) as string);
+  const clearThrough = (limit: number) => {
+    for (const [path, at] of unchecked) if (at <= limit) unchecked.delete(path);
+  };
+
+  return {
+    runStarted() {
+      unchecked.clear();
+      started.clear();
+      passedUnder.clear();
+      finished.clear();
+      generation.clear();
+      nudged = false;
+    },
+    toolStarted(toolName, args, ids) {
+      if (ids.toolCallId) {
+        finished.delete(ids.toolCallId); // a new call reusing an id starts fresh
+        generation.set(ids.toolCallId, (generation.get(ids.toolCallId) ?? 0) + 1);
+      }
+      if (declared && ids.toolCallId && isDeclared(toolName, args)) {
+        const parentGen = ids.parentToolCallId ? generation.get(ids.parentToolCallId) ?? 0 : 0;
+        started.set(ids.toolCallId, { command: commandOf(args) as string, at: seq, parentGen });
+      }
+    },
+    toolFinished(toolName, input, isError, details, ids = {}) {
+      // A nested pass is evidence for its parent call only; it expires when any parent finishes.
+      const checked = ids.toolCallId === undefined ? undefined : passedUnder.get(ids.toolCallId);
+      if (ids.toolCallId !== undefined) {
+        passedUnder.delete(ids.toolCallId);
+        finished.add(ids.toolCallId);
+      }
+      const receipt = toolName === "edit" || toolName === "write" ? fusionReceipt(details) : undefined;
+      if ((toolName === "edit" || toolName === "write") && (!isError || receipt)) {
+        const path = String(input.path);
+        if (projectRoot === undefined || underRoot(projectRoot, path)) {
+          const prior = unchecked.get(path);
+          unchecked.set(path, ++seq);
+          // SoL-Pi runs a fused follow-up after its mutation, inside the mutation's call. Its
+          // receipt gives that order; the gate's own observation of the nested call gives the
+          // outcome. Another edit of the path recorded after that check started stays pending.
+          // The receipt must name the very command the gate saw pass, not merely another declared one.
+          if (declared && checked !== undefined && receipt?.followUp.status === "succeeded" &&
+            receipt.followUp.command === checked.command && (prior === undefined || prior <= checked.at)) {
+            unchecked.delete(path);
+          }
+        }
+      }
+      if (declared) {
+        const run = ids.toolCallId === undefined ? undefined : started.get(ids.toolCallId);
+        if (run === undefined) return;
+        started.delete(ids.toolCallId!);
+        // The input a tool_call hook may have rewritten is the one that ran: it must still be the
+        // command Pi started, not another declared one.
+        if (isError || !SHELLS.has(toolName) || commandOf(input) !== run.command) return;
+        clearThrough(run.at);
+        const parent = ids.parentToolCallId;
+        if (parent && !finished.has(parent) && (generation.get(parent) ?? 0) === run.parentGen) passedUnder.set(parent, run);
+        return;
+      }
+      // Nested Bash was observed before the parent mutation result. Replay only
+      // a successful follow-up after recording that mutation; failures stay pending.
+      if (receipt?.followUp.status === "succeeded" && ranCheck(receipt.followUp.command, patterns)) unchecked.clear();
+      if (SHELLS.has(toolName) && !isError && ranCheck(String(input.command), patterns)) {
+        unchecked.clear();
+      }
+    },
+    beforeSettle(outcome) {
+      if (outcome !== "completed" || unchecked.size === 0 || nudged) return undefined;
+      nudged = true;
+      const run = checks
+        ? `Run one of the project's declared checks now with ${RUN_CHECK_TOOL} (${Object.keys(checks).join(", ")}) and report the result.`
+        : "Run the project's test or check command now and report the result.";
+      return [
+        `Verification gate: these files changed after the last check command in this run: ${[...unchecked.keys()].join(", ")}.`,
+        run,
+        "If no check applies to this change, say so in one sentence and why.",
+      ].join(" ");
+    },
+  };
+}

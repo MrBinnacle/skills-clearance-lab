@@ -1,0 +1,121 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img alt="skills" src="assets/banner-light.svg" width="620">
+  </picture>
+</p>
+
+# MRBINNACLE / skills
+
+Less prompting. Better plumbing.
+
+The agent says "Done." It never ran the tests.<br>
+The check passed. It could not have failed.<br>
+The deploy went out. The page still serves the old build.
+
+Each of these happened in real work with a coding agent. This repository is what got built in response.
+
+- **Guards** are code that runs on the agent's action, so nothing depends on the agent remembering an instruction.
+- **Cards** are instructions an agent loads for one specific mistake.
+- **Mods** add to Claude Code's own interface.
+
+## Binnacle HUD: a heads-up display for Claude Code and Pi
+
+### A thought is not a prompt.
+
+**Keep your thoughts. Choose what becomes context. See what surfaces.**
+
+Your coding agent is working, and you have a thought. It does not need to become the next prompt. Binnacle HUD gives it a place beside the session.
+
+**[See how Binnacle HUD works](https://mrbinnacle.github.io/skills/hud.html)** | Install: [Claude Code](mods/binnacle-hud/README.md#install-the-mod) or [Pi](#pi) | Use: [Claude Code](mods/binnacle-hud/README.md) or [Pi](mechanisms/binnacle-hud/README.md#use)
+
+<p><a href="https://mrbinnacle.github.io/skills/hud.html"><picture>
+  <source media="(max-width: 767.98px) and (prefers-color-scheme: dark)" srcset="site/hud-lanes-dark-narrow.svg">
+  <source media="(max-width: 767.98px)" srcset="site/hud-lanes-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="site/hud-lanes-dark.svg">
+  <img alt="Three paths, side by side. Log: your thought goes into the Log, starts no turn, and is not sent by HUD. Memory: draft lines reach the agent's system instructions only after you confirm them. Heads-ups or Observer: a note comes from the session to the HUD, and each host's rule decides whether it goes back." src="site/hud-lanes-light.svg">
+</picture></a></p>
+
+A solid arrow is a step that can happen. A dashed arrow depends on a rule. The double box is a confirmation you answer. The horizontal line is where the agent's context begins. The arrows show what the HUD does. They do not show whether Claude can read Claude Code's Memory question. These are diagrams, not screenshots.
+
+In Claude Code, the mod gives heads-ups to Claude automatically and has no setting to stop that. If you would rather read each note before Claude does, do not install this version. In Pi, the HUD does not automatically forward notes in its default `panel` mode. The HUD omits saved note headlines from observer input and still checks exact repeats locally. A reworded repeat can still be raised, including in forward mode after the first note was dismissed. Unless you turn it off, Pi's observer makes extra calls to your session's model, which can use your provider's quota or credit. `/hud observer off` stops new reviews.
+
+The Log and the Memory draft belong to one session, and a copy of a Pi session can keep both. In Pi, a Send lasts for one window, until its session starts again, and each window needs its own Send. While the v4.4.0 HUD is loaded, it asks Pi to stop automatic cache refreshes. This does not change ordinary request caching or global settings. Another extension can override the decision, and a refresh already in flight cannot be recalled. This can increase the cost or latency of a later request. Pi saves the Log, Memory draft and notes in its session file. By default the agent's shell tool has the path to that file. The agent can read saved text into its requests; the observer can then read the resulting tool output. Forget does not erase earlier records. If you used v4.3.5 or earlier, Pi can send old Memory lines again when the HUD is removed or downgraded, so start a new session first. In Claude Code, a resumed session can keep sending Memory you approved earlier, and the HUD cannot list or withdraw it. To stop using it, start a new session or run `/clear`.
+
+In Claude Code, whether a Log thought stays out of every later model request has not been verified. Memory's Send question shows your draft lines. In a few local runs on Claude Code 2.1.332, the question's text was in no recorded request, and neither were the lines unless Send was chosen. That is not a privacy guarantee.
+
+**If you used Pi with HUD v4.3.0 to v4.3.4,** its saved notes can hold private `!!` output. That text can still reach a model through session history, a file read, or note forwarding. Earlier HUD versions also replayed saved headlines directly to the observer. Updating does not remove that text. Pi's `context_edit` is not a verified privacy control either. Read [the limits](mechanisms/binnacle-hud/README.md#when-a-note-reaches-the-agent) before you continue an old session or send its notes.
+
+## See a guard fire
+
+With Pi installed, clone the repository and run the demo from its root. It needs no API key and takes a few seconds.
+
+```sh
+git clone https://github.com/MrBinnacle/skills.git
+cd skills
+node mechanisms/verify-gate/demo.mjs
+```
+
+An agent is asked for a 10% discount and writes a bug. In the first run it says "Done." and the bug ships. In the second run the guard sends it back to run the tests, and it reports the failure. The agent's replies are scripted, so you see what the guard does and not what a model makes of it.
+
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mechanisms/verify-gate/demo-dark.svg">
+  <img alt="Two runs of one coding task side by side. Without the verify-gate extension, the agent edits price.mjs, says it is done, and the project's tests fail afterwards. With it, the gate sends the agent back, the agent runs npm test, and it reports the failure." src="mechanisms/verify-gate/demo-light.svg" width="100%">
+</picture></p>
+
+The pictures are one run of that command, drawn by [`render-demo.mjs`](mechanisms/verify-gate/render-demo.mjs). Pi's agent loop, its edit and bash tools, npm test and the extension are real. The model's replies are scripted, so the demo needs Pi and no API key; this picture is from Pi 1.5.0. It has run on Windows only.
+
+## Install
+
+### Claude Code
+
+These commands install the engineering cards. For Binnacle HUD alone, use [its install steps](mods/binnacle-hud/README.md#install-the-mod).
+
+Run these one at a time. Claude Code reads a paste of both as one malformed URL.
+
+```text
+/plugin marketplace add https://github.com/MrBinnacle/skills.git
+```
+
+```text
+/plugin install mrbinnacle-engineering
+```
+
+Install `mrbinnacle-orchestration`, `mrbinnacle-meta`, `binnacle-hud` and `tips-anywhere` the same way if you want them. They appear after `/reload-plugins`. If you install both `binnacle-hud` and `tips-anywhere`, do not choose **Hand to Claude** on the phone: Claude can get the note twice.
+
+`claude plugin details mrbinnacle-engineering` shows what a plugin adds to each session. `claude plugin uninstall mrbinnacle-engineering` removes it.
+
+### Pi
+
+```bash
+pi install git:github.com/MrBinnacle/skills@v4.4.0
+```
+
+This installs the cards, the four guards and the Binnacle HUD. `pi list` confirms the install, and `pi remove` with the same source undoes it.
+
+## What is here
+
+| | What it does | Runs in |
+|---|---|---|
+| [`verify-gate`](mechanisms/verify-gate/) | Sends a run that edited files back to run a check before it finishes. | Pi |
+| [`eol-guard`](mechanisms/eol-guard/) | Tells the agent when it has converted a file's line endings. | Pi |
+| [`reviewer`](mechanisms/reviewer/) | Reviews a diff in a fresh read-only session. | Pi |
+| [`session-packet`](mechanisms/session-packet/) | Hands a session's state to the next one. | Pi |
+| [`binnacle-hud`](mechanisms/binnacle-hud/) | A panel for your thoughts, confirmed Memory and session observations. Send an open observer note yourself, or enable `forward` mode for eligible automatic delivery. | Pi |
+| [`binnacle-hud`](mods/binnacle-hud/README.md) | A side panel for your thoughts, confirmed Memory and Claude Code's built-in heads-ups, with automatic note routing. | Claude Code |
+| [`tips-anywhere`](mods/tips-anywhere/README.md) | Brings Claude Code's "You should know" notes to the phone app. | Claude Code |
+| [Cards](CATALOG.md) | A card for each mistake, grouped by subject. | Claude Code, Pi |
+
+[mechanisms/](mechanisms/README.md) says what each guard fires on. Each mod's README says what it keeps and what it sends.
+
+## Contribute
+
+If your agent keeps making a mistake that nothing here covers, [open an issue](https://github.com/MrBinnacle/skills/issues/new) and say what happened. Fixes and new guards are welcome as pull requests. Report a security problem through [the private form](https://github.com/MrBinnacle/skills/security/advisories/new), not a public issue.
+
+## How it is kept
+
+[ADMISSION.md](ADMISSION.md) is the rule for which cards get in, and [RETIRED.md](RETIRED.md) lists the ones that left. The [runtime delivery matrix](docs/product/runtime-delivery-matrix.md) records which installs were checked, on what, and when. The [changelog](CHANGELOG.md) says what each version changed.
+
+## License
+
+[MIT](LICENSE).

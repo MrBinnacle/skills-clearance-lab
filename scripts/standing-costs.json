@@ -1,0 +1,62 @@
+{
+  "skill_harness_version": "0.4.0",
+  "calibrated_on": "2026-10-25",
+  "cards": {
+    "clirunner-env": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "7dd001c3c5aa7183394004b53b70393ba4cc9e4c73eeb9c8a1d3dd3ee2761c09"
+    },
+    "closure-mode": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "0d9cd2bdd75929f7d1a22d53e9043d8f8d1745329e8cd0fc5caa165d6a6b48e6"
+    },
+    "halt-as-deliverable": {
+      "standing_cost_tokens": 50,
+      "skill_md_sha256": "b79edde5b75dd6cf32571f02c87ada4602c51b2c492bb8d3a02bcdcf73e2a6f0"
+    },
+    "im-down": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "42fe260df634285cf3d4c6b83e78566979d2a0bb18ce197c3f8f7861350adac4"
+    },
+    "im-up": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "0a43ca03a978706a31835aaebe3c18b1ac7c63b6739055a42cefd33baefd5ad8"
+    },
+    "mocked-stub": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "bf5b1175bc9327160d51f2fd793b8ad828f12c970fcf32904e2b751df3536397"
+    },
+    "pretooluse-prose": {
+      "standing_cost_tokens": 60,
+      "skill_md_sha256": "73377133621460a0e71336d5b6af0082bc2ce6fb6a93a851d156ab92cf910653"
+    },
+    "pull-rebase": {
+      "standing_cost_tokens": 63,
+      "skill_md_sha256": "d6a33796d19651a6f85f197524fc0956436558d8c9de5168a93bb7197bc7194a"
+    },
+    "stale-deploy": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "239dbf38a39b8e47ba05eb02550f578f69ed99e10a371179b7694dbd7a91d99b"
+    },
+    "vacuous-check": {
+      "standing_cost_tokens": 53,
+      "skill_md_sha256": "e49527e3242b9bc30dae38b3d895cb255741acd59911298c8c457b20f7663b99"
+    },
+    "dead-predicate": {
+      "standing_cost_tokens": 53,
+      "skill_md_sha256": "51d65de3b384390e3aa9ec7fe0b4fabfadb10b2921bff8641b9633b7fec42d83"
+    },
+    "decision-rights": {
+      "standing_cost_tokens": 0,
+      "skill_md_sha256": "bfd91df3ac6ec5398501241047222d30cc9e67adfc7ffd2de90bcf700e2c43b2"
+    },
+    "disposition-schema": {
+      "standing_cost_tokens": 44,
+      "skill_md_sha256": "87f5798ac8eb4fbd4063f626ca451d011b48b828cc56773878cef99ef16afd29"
+    },
+    "subagent-handback": {
+      "standing_cost_tokens": 49,
+      "skill_md_sha256": "a52d2ce9c625871a17f24cd59bb03caf47b0d4e138199f51ab25b73ef5b70b51"
+    }
+  }
+}
