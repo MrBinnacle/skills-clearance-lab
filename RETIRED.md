@@ -181,3 +181,4 @@ Two honest caveats, because receipts cut both ways:
   as it does about these four candidates — and it is exactly why this collection measures
   instead of assuming. The full story:
   [the double-ceiling case study](https://github.com/MrBinnacle/skill-harness/blob/main/docs/case-studies/double-ceiling-structurally-unmeasured.md).
+e
