@@ -360,3 +360,4 @@ to use those rules globally. It sits under `templates/` rather than at the repos
 a root-level `CLAUDE.md` is loaded automatically as instructions for the repository that contains
 it, and this template is meant to be copied elsewhere. `CLAUDE.md` at the root holds the rules for
 working on this repository.
+x
