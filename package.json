@@ -8,10 +8,14 @@
     "url": "https://github.com/MrBinnacle/skills"
   },
   "license": "MIT",
-  "keywords": ["pi-package"],
+  "keywords": [],
   "pi": {
-    "skills": ["./skills"],
-    "extensions": ["./mechanisms/*/index.ts"]
+    "skills": [
+      "./skills"
+    ],
+    "extensions": [
+      "./mechanisms/*/index.ts"
+    ]
   },
   "scripts": {
     "changeset": "changeset",
